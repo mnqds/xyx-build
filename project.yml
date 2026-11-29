@@ -1,0 +1,78 @@
+name: XiuYiXiu
+options:
+  bundleIdPrefix: com.grace
+  deploymentTarget:
+    iOS: "12.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_BITCODE: NO
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+    CODE_SIGN_STYLE: Manual
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  XiuYiXiu:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "_ThirdPartyStubs/**"
+      - path: Resources
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - sdk: Foundation.framework
+      - sdk: UIKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: AVKit.framework
+      - sdk: Accelerate.framework
+      - sdk: AssetsLibrary.framework
+      - sdk: AudioToolbox.framework
+      - sdk: AdSupport.framework
+      - sdk: CFNetwork.framework
+      - sdk: CoreData.framework
+      - sdk: CoreFoundation.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreImage.framework
+      - sdk: CoreLocation.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreML.framework
+      - sdk: CoreTelephony.framework
+      - sdk: CoreText.framework
+      - sdk: CoreVideo.framework
+      - sdk: ExternalAccessory.framework
+      - sdk: GLKit.framework
+      - sdk: ImageIO.framework
+      - sdk: MapKit.framework
+      - sdk: MediaPlayer.framework
+      - sdk: MobileCoreServices.framework
+      - sdk: OpenGLES.framework
+      - sdk: Photos.framework
+      - sdk: QuartzCore.framework
+      - sdk: Security.framework
+      - sdk: StoreKit.framework
+      - sdk: SystemConfiguration.framework
+      - sdk: SwiftUI.framework
+      - sdk: WebKit.framework
+      - sdk: UserNotifications.framework
+      - sdk: libz.tbd
+      - sdk: libc++.tbd
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grace.FraudGuard
+        PRODUCT_NAME: simulater
+        INFOPLIST_FILE: Resources/Info.plist
+        MARKETING_VERSION: "1.3.6"
+        CURRENT_PROJECT_VERSION: "3"
+        OTHER_LDFLAGS: "-ObjC -all_load"
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+        GCC_WARN_ABOUT_RETURN_TYPE: NO
+        CLANG_WARN_OBJC_ROOT_CLASS: NO
+        CLANG_WARN_INCOMPLETE_IMPLEMENTATION: NO

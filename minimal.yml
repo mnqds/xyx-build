@@ -1,0 +1,54 @@
+# 最小可编译目标（首次出包用）：只编 6 个自有类 + 壳
+# 用途：全量工程编译报错时，先用这个 spec 出一版能装的 IPA，再逐步把 Classes 加回来
+name: XiuYiXiu
+options:
+  bundleIdPrefix: com.grace
+  deploymentTarget:
+    iOS: "12.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    CLANG_ENABLE_OBJC_ARC: YES
+    ENABLE_BITCODE: NO
+    ARCHS: arm64
+    CODE_SIGN_STYLE: Manual
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  XiuYiXiu:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/main.m
+      - path: Sources/AppDelegate.h
+      - path: Sources/AppDelegate.m
+      - path: Sources/SceneDelegate.h
+      - path: Sources/SceneDelegate.m
+      - path: Sources/Support
+      - path: Sources/Classes/ViewController.h
+      - path: Sources/Classes/ViewController.m
+      - path: Sources/Classes/BaseViewController.h
+      - path: Sources/Classes/BaseViewController.m
+      - path: Sources/Classes/ZFBHomeViewController.h
+      - path: Sources/Classes/ZFBHomeViewController.m
+      - path: Sources/Classes/ZFBWithdrawViewController.h
+      - path: Sources/Classes/ZFBWithdrawViewController.m
+      - path: Resources
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - sdk: Foundation.framework
+      - sdk: UIKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: CoreGraphics.framework
+      - sdk: libz.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grace.FraudGuard
+        PRODUCT_NAME: simulater
+        INFOPLIST_FILE: Resources/Info.plist
+        MARKETING_VERSION: "1.3.6"
+        CURRENT_PROJECT_VERSION: "3"
+        OTHER_LDFLAGS: "-ObjC"
+        CLANG_WARN_INCOMPLETE_IMPLEMENTATION: NO
