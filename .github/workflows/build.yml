@@ -1,114 +1,24 @@
-name: build-ipa
-
-# 触发：push / 手动 / 也可以在 Actions 页面点 "Run workflow"
-on:
-  push:
-  workflow_dispatch:
-    inputs:
-      scope:
-        description: "编译范围"
-        required: true
-        default: "auto"
-        type: choice
-        options: [auto, full, minimal]
-
+name: build
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: macos-14
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
-      - name: 安装工具
+      - name: install xcodegen
+        run: brew install xcodegen
+      - name: generate project
+        run: xcodegen generate --spec minimal.yml
+      - name: build
         run: |
-          brew install xcodegen
-          brew install cocoapods || true
-          curl -L -o zsign.zip https://github.com/zhlynn/zsign/releases/latest/download/zsign-macos.zip || true
-          unzip -o zsign.zip || true
-          chmod +x ./zsign 2>/dev/null || true
-
-      - name: 准备资源（Assets.car 太大不入库时从原包提取）
-        env:
-          IPA_URL: ${{ secrets.IPA_URL }}
+          xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu             -configuration Release -sdk iphoneos -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: package
         run: |
-          if [ -f Resources/Assets.car ]; then
-            echo "资源已存在"
-          elif [ -n "$IPA_URL" ]; then
-            echo "从 IPA_URL 下载原包"
-            curl -L -o orig.ipa "$IPA_URL"
-            python3 prepare_resources.py orig.ipa || true
-          else
-            echo "::warning::没有 Assets.car 也没有 IPA_URL，构建产物将缺图（仍可编译）"
-          fi
-
-      - name: 安装 Pod（可选）
-        if: ${{ hashFiles('Podfile') != '' }}
-        continue-on-error: true
-        run: pod install --repo-update || echo "::warning::pod install 失败，跳过第三方 SDK"
-
-      - name: 编译（全量 → 失败自动降级最小集）
-        env:
-          SCOPE: ${{ inputs.scope || 'auto' }}
-        run: |
-          set +e
-          if [ "$SCOPE" != "minimal" ]; then
-            xcodegen generate
-            WORKSPACE=$(ls -d *.xcworkspace 2>/dev/null | head -1)
-            if [ -n "$WORKSPACE" ]; then
-              xcodebuild -workspace "$WORKSPACE" -scheme XiuYiXiu -configuration Release \
-                         -sdk iphoneos -derivedDataPath build \
-                         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-            else
-              xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu -configuration Release \
-                         -sdk iphoneos -derivedDataPath build \
-                         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-            fi
-            FULL=$?
-          else
-            FULL=1
-          fi
-          if [ "$FULL" != "0" ]; then
-            echo "::warning::全量编译失败，降级为最小集（minimal.yml）"
-            rm -rf XiuYiXiu.xcodeproj build
-            xcodegen generate --spec minimal.yml
-            xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu -configuration Release \
-                       -sdk iphoneos -derivedDataPath build \
-                       CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build || exit 1
-          fi
-
-      - name: 组装 Payload
-        run: |
-          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
-          echo "APP=$APP" >> $GITHUB_ENV
           mkdir -p out/Payload
-          cp -R "$APP" out/Payload/
-
-      - name: 签名（配了证书才跑）
-        if: ${{ secrets.P12_BASE64 != '' }}
-        run: |
-          echo "${{ secrets.P12_BASE64 }}" | base64 -d > cert.p12
-          echo "${{ secrets.PROFILE_BASE64 }}" | base64 -d > app.mobileprovision
-          cp app.mobileprovision out/Payload/*.app/embedded.mobileprovision
-          ./zsign -k cert.p12 -p "${{ secrets.P12_PASS }}" -m app.mobileprovision \
-                  -o 咻一秀-重建版.ipa out/Payload || true
-
-      - name: 打未签名包
-        run: cd out && zip -qry ../咻一秀-重建版-unsigned.ipa Payload
-
+          cp -R build/Build/Products/Release-iphoneos/*.app out/Payload/
+          cd out && zip -qry ../xyx-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: |
-            *.ipa
-            out/*.ipa
-          if-no-files-found: warn
-
-      - name: 失败时收集日志
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: |
-            build/**/*.log
-            *.log
-          if-no-files-found: ignore
+          path: out/*.ipa
