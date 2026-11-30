@@ -1,4 +1,4 @@
-name: build
+﻿name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -33,5 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: out/*.ipa
+          path: "**/*.ipa"
           if-no-files-found: warn
+
