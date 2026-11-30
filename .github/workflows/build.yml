@@ -1,4 +1,4 @@
-﻿name: build
+name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -8,6 +8,15 @@ jobs:
 
       - name: Show toolchain
         run: sw_vers && xcodebuild -version
+
+      - name: Fetch Assets.car from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p Resources
+          gh release download res-v1 --pattern Assets.car --dir Resources --clobber || \
+            echo "::warning::Assets.car 下载失败"
+          ls -lh Resources/Assets.car || true
 
       - name: Install xcodegen
         run: brew install xcodegen
@@ -20,19 +29,20 @@ jobs:
           set -o pipefail
           xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu \
             -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tail -80
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tail -60
 
       - name: Package IPA
         run: |
           APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
           echo "APP=$APP"
+          ls -lh "$APP" | head -20
           mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           cd out && zip -qry ../xyx-unsigned.ipa Payload
+          ls -lh ../xyx-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
           path: "**/*.ipa"
           if-no-files-found: warn
-
