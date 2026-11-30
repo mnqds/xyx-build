@@ -2,23 +2,36 @@ name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 45
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: install xcodegen
+
+      - name: Show toolchain
+        run: sw_vers && xcodebuild -version
+
+      - name: Install xcodegen
         run: brew install xcodegen
-      - name: generate project
+
+      - name: Generate project (minimal)
         run: xcodegen generate --spec minimal.yml
-      - name: build
+
+      - name: Build
         run: |
-          xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu             -configuration Release -sdk iphoneos -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: package
+          set -o pipefail
+          xcodebuild -project XiuYiXiu.xcodeproj -scheme XiuYiXiu \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tail -80
+
+      - name: Package IPA
         run: |
+          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          echo "APP=$APP"
           mkdir -p out/Payload
-          cp -R build/Build/Products/Release-iphoneos/*.app out/Payload/
+          cp -R "$APP" out/Payload/
           cd out && zip -qry ../xyx-unsigned.ipa Payload
+
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
           path: out/*.ipa
+          if-no-files-found: warn
