@@ -4,6 +4,8 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 
+#import "BaseViewController.h"
+
 @interface ZFBWithdrawViewController : BaseViewController
 
 - (void)viewWillAppear:(BOOL)a0;
