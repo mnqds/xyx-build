@@ -1,0 +1,8 @@
+name: macping
+on: [push, workflow_dispatch]
+jobs:
+  m:
+    runs-on: macos-latest
+    steps:
+      - run: sw_vers
+      - run: xcodebuild -version
